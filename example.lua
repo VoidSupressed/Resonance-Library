@@ -325,6 +325,20 @@ local Display = Settings:AddLeftGroupbox("Display", "monitor")
 
 local CursorIconSize
 
+local function ApplyCursorSize(size)
+    size = tonumber(size) or 20
+    Library.Cursor:ChangeIconSize(UDim2.fromOffset(size, size))
+
+    -- A mira (sem ícone) acompanha o slider proporcionalmente (20 px -> 11 px)
+    local cross = math.max(6, math.floor(size * 0.55 + 0.5))
+    Library.Cursor:ChangeCrossSize(UDim2.fromOffset(cross, cross))
+end
+
+local function ApplyCursorColor(color)
+    Library.Cursor:ChangeIconColor(color)
+    Library.Cursor:ChangeCrossColor(color)
+end
+
 Display:AddToggle("ShowCustomCursor", {
     Text = "Cursor customizado",
     Default = true,
@@ -334,17 +348,16 @@ Display:AddToggle("ShowCustomCursor", {
     end,
 }):AddColorPicker("CursorIconColor", {
     Default = Color3.new(1, 1, 1),
-    Title = "Cursor Color",
-    Callback = function(color)
-        Library.Cursor:ChangeIconColor(color)
-    end,
+    Title = "Cor do cursor",
+    Callback = ApplyCursorColor,
 })
 
 Display:AddInput("CursorImage", {
-    Text = "Ícone do cursor",
+    Text = "Ícone do cursor (Enter para aplicar)",
     Default = "",
     Placeholder = "mouse-pointer ou ID do asset",
     ClearTextOnFocus = false,
+    Finished = true,
     Callback = function(value)
         value = typeof(value) == "string" and value:match("^%s*(.-)%s*$") or ""
 
@@ -355,12 +368,12 @@ Display:AddInput("CursorImage", {
 
         local ok = pcall(function()
             Library.Cursor:ChangeIcon(value)
-            local size = Library.Options.CursorIconSize.Value
-            Library.Cursor:ChangeIconSize(UDim2.fromOffset(size, size))
+            ApplyCursorSize(Library.Options.CursorIconSize.Value)
+            ApplyCursorColor(Library.Options.CursorIconColor.Value)
         end)
 
         if not ok then
-            Notify("Cursor", "Ícone inválido. Use um nome Lucide (ex.: mouse-pointer) ou um ID de asset.")
+            Notify("Cursor", "Ícone inválido: " .. value .. ". Use um nome Lucide (ex.: mouse-pointer) ou um ID de asset.")
         end
     end,
 })
@@ -373,9 +386,7 @@ CursorIconSize = Display:AddSlider("CursorIconSize", {
     Rounding = 0,
     Suffix = " px",
     Compact = true,
-    Callback = function(size)
-        Library.Cursor:ChangeIconSize(UDim2.fromOffset(size, size))
-    end,
+    Callback = ApplyCursorSize,
 })
 
 Display:AddButton({
@@ -383,9 +394,10 @@ Display:AddButton({
     Icon = "rotate-ccw",
     Func = function()
         Library.Options.CursorImage:SetValue("")
-        CursorIconSize:SetValue(20)
         Library.Options.CursorIconColor:SetValue(Color3.new(1, 1, 1))
-        Library.Cursor:ResetIcon()
+        CursorIconSize:SetValue(20)
+        Library.Cursor:ResetCursor()
+        ApplyCursorSize(20)
     end,
 })
 
@@ -396,10 +408,12 @@ Display:AddDropdown("DPIDropdown", {
     Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
     Default = "100%",
     Callback = function(value)
-        local percent = tonumber(value:gsub("%%", ""))
-        if percent then
-            Library:SetDPIScale(percent)
+        local percent = tonumber(tostring(value):match("%d+"))
+        if not percent then
+            return
         end
+
+        Library:SetDPIScale(percent)
     end,
 })
 

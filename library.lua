@@ -4009,6 +4009,7 @@ local Cursor
 local CursorCross
 local InnerCross = {}
 local CursorCustomImage
+local DefaultCrossSize = UDim2.fromOffset(11, 11)
 do
     Cursor = New("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -4123,10 +4124,16 @@ end
 Library.Cursor = {}
 
 function Library.Cursor:ResetCross()
+    CursorCross.Size = DefaultCrossSize
     for _, Inner in InnerCross do
         Library.Registry[Inner].BackgroundColor3 = "WhiteColor"
         Inner.BackgroundColor3 = Library.Scheme.WhiteColor
     end
+end
+
+function Library.Cursor:ChangeCrossSize(Size: UDim2)
+    assert(typeof(Size) == "UDim2", "UDim2 expected.")
+    CursorCross.Size = Size
 end
 
 function Library.Cursor:ResetIcon()
@@ -16351,7 +16358,8 @@ function Library:CreateWindow(WindowInfo)
             RunService:BindToRenderStep(ShowCursorBinding, Enum.RenderPriority.Last.Value, function()
                 UserInputService.MouseIconEnabled = not Library.ShowCustomCursor
 
-                Cursor.Position = UDim2.fromOffset(Mouse.X, Mouse.Y)
+                local MouseLocation = UserInputService:GetMouseLocation()
+                Cursor.Position = UDim2.fromOffset(MouseLocation.X, MouseLocation.Y)
                 Cursor.Visible = Library.ShowCustomCursor
 
                 if Library.Unloaded == true or not (Library.Toggled and ScreenGui and ScreenGui.Parent) then
