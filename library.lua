@@ -16359,7 +16359,17 @@ function Library:CreateWindow(WindowInfo)
                 UserInputService.MouseIconEnabled = not Library.ShowCustomCursor
 
                 local MouseLocation = UserInputService:GetMouseLocation()
-                Cursor.Position = UDim2.fromOffset(MouseLocation.X, MouseLocation.Y)
+                local OffsetX, OffsetY = 0, 0
+
+                -- O ScreenGui padrao e deslocado pelo inset da topbar; compensa para
+                -- o cursor ficar exatamente sob o ponteiro (e nao 36 px abaixo).
+                if not ScreenGui.IgnoreGuiInset then
+                    local GuiInset = GuiService:GetGuiInset()
+                    OffsetX = GuiInset.X
+                    OffsetY = GuiInset.Y
+                end
+
+                Cursor.Position = UDim2.fromOffset(MouseLocation.X - OffsetX, MouseLocation.Y - OffsetY)
                 Cursor.Visible = Library.ShowCustomCursor
 
                 if Library.Unloaded == true or not (Library.Toggled and ScreenGui and ScreenGui.Parent) then
